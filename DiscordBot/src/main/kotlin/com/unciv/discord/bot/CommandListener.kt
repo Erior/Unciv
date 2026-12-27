@@ -524,10 +524,12 @@ class CommandListener : ListenerAdapter() {
                         Button.success("draw_accept:$gameId", "Accept Draw ($accepted/$total)"),
                         Button.danger("draw_decline:$gameId", "Decline Draw")
                     )
-                    event.editMessage("🤝 **Draw Proposed** for game `$gameId`.\nAll alive players must agree ($accepted/$total accepted).")
-                        .setComponents(buttons)
-                        .queue()
-                    event.reply("✅ You accepted the draw.").setEphemeral(true).queue()
+                    event.deferEdit().queue {
+                        event.hook.editOriginal("🤝 **Draw Proposed** for game `$gameId`.\nAll alive players must agree ($accepted/$total accepted).")
+                            .setComponents(buttons)
+                            .queue()
+                        event.hook.sendMessage("✅ You accepted the draw.").setEphemeral(true).queue()
+                    }
                 }
             }
             componentId.startsWith("draw_decline:") -> {
@@ -615,10 +617,12 @@ class CommandListener : ListenerAdapter() {
                         Button.danger("game_decline:$proposalId", "Decline Game")
                     )
                     val proposalText = buildGameProposalText(proposal, accepted, total)
-                    event.editMessage(proposalText)
-                        .setComponents(buttons)
-                        .queue()
-                    event.reply("✅ You accepted the game proposal.").setEphemeral(true).queue()
+                    event.deferEdit().queue {
+                        event.hook.editOriginal(proposalText)
+                            .setComponents(buttons)
+                            .queue()
+                        event.hook.sendMessage("✅ You accepted the game proposal.").setEphemeral(true).queue()
+                    }
                 }
             }
             componentId.startsWith("game_decline:") -> {
