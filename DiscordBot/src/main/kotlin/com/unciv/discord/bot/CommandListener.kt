@@ -23,6 +23,7 @@ import net.dv8tion.jda.api.entities.User
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent
 import net.dv8tion.jda.api.hooks.ListenerAdapter
+import net.dv8tion.jda.api.interactions.Interaction
 import net.dv8tion.jda.api.requests.RestAction
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -49,6 +50,7 @@ private const val OPTION_USER = "user"
 private const val OPTION_GAME_ID = "game_id"
 private const val OPTION_UNCIV_ID = "unciv_id"
 private const val NANOS_PER_MILLIS = 1_000_000L
+private const val MAX_INTERACTION_AGE_MS = 3_000L
 
 private sealed interface PlayersParseResult {
     data class Valid(val players: List<ProposalPlayerInput>) : PlayersParseResult
@@ -65,6 +67,9 @@ private fun SlashCommandInteractionEvent.stringOption(name: String): String? = g
 private fun SlashCommandInteractionEvent.intOption(name: String): Int? = getOption(name)?.asInt
 private fun SlashCommandInteractionEvent.boolOption(name: String): Boolean? = getOption(name)?.asBoolean
 private fun SlashCommandInteractionEvent.userOption(name: String): User? = getOption(name)?.asUser
+
+private fun interactionAgeMillis(interaction: Interaction): Long =
+    System.currentTimeMillis() - interaction.timeCreated.toInstant().toEpochMilli()
 
 private fun elapsedMillis(startNanos: Long): Long =
     (System.nanoTime() - startNanos) / NANOS_PER_MILLIS
@@ -173,6 +178,15 @@ class CommandListener : ListenerAdapter() {
     private val proposals = ProposalStore()
 
     override fun onSlashCommandInteraction(event: SlashCommandInteractionEvent) {
+        val eventAgeMillis = interactionAgeMillis(event)
+        if (eventAgeMillis > MAX_INTERACTION_AGE_MS) {
+            println(
+                "⚠️ Slash command '${event.name}' is too old and will be ignored " +
+                    "(age: $eventAgeMillis ms)"
+            )
+            return
+        }
+
         val startNanos = System.nanoTime()
         try {
             if (event.name.startsWith("admin") && !isAdmin(event)) {
@@ -186,8 +200,17 @@ class CommandListener : ListenerAdapter() {
     }
 
     override fun onButtonInteraction(event: ButtonInteractionEvent) {
-        val startNanos = System.nanoTime()
         val componentId = event.button.customId ?: "unknown"
+        val eventAgeMillis = interactionAgeMillis(event)
+        if (eventAgeMillis > MAX_INTERACTION_AGE_MS) {
+            println(
+                "⚠️ Button interaction '$componentId' is too old and will be ignored " +
+                    "(age: $eventAgeMillis ms)"
+            )
+            return
+        }
+
+        val startNanos = System.nanoTime()
         try {
             dispatchButtonInteraction(proposals, event)
         } finally {
