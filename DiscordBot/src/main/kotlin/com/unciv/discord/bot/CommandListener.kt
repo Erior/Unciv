@@ -373,7 +373,7 @@ private fun formatBackupList(backups: List<String>): String =
 private fun notRegisteredMessage(user: User): String = "❌ ${user.asMention} is not registered."
 
 private fun handlePing(event: SlashCommandInteractionEvent) {
-    event.reply("🏓 Pong!").queue( null, failure -> println("❌ Failed to send ping reply: ${failure.message}") )
+    event.reply("🏓 Pong!").setEphemeral(true).queue()
 }
 
 private fun handleRegister(event: SlashCommandInteractionEvent) {
